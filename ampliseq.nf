@@ -1,70 +1,34 @@
+params.ref = "/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/bwa/genome"
 
 
-params.reads = '/home/lniedern/chaco001/input/Niedernhofer_Project_044/04s1_S2_L001_R1_001.fastq.gz'
-
-// this prevents a warning of undefined parameter
-params.help             = false
 
 
-log.info """
-BIOCORE@CRG - N F TESTPIPE  
-=============================================
-reads                           : ${params.reads}
-output				: ${params.output}
-"""
+process mapping {
 
-if (params.help) {
-    log.info 'Ampliseq pipeline'
-    log.info 'Please define reads location output!\n'
-    log.info 'Enjoy!'
-    log.info '\n'
-    exit 1
+input:
+  tuple val(sampleId), file(reads)
+  //path reference
+  
+output:
+  path 'test.bam'
+  
+  script:
+  """
+  module load bwa/0.7.17
+  echo ${params.ref}
+  echo ${reads[0]}
+  echo ${reads[1]}
+  bwa mem -t 2 "${params.ref}" "${reads[0]}" "${reads[1]}" > test.bam
+  """
 }
 
-process gunzip_fastqs {
-    output:
-    stdout
 
-    """
-    gunzip -c '${params.reads}' 
-    """
-}
-
-process learn_file_paths {
-    input:
-    path fastq1
-    
-    output:
-    path fastq1
-    path fastq2
-
-}
-
-process map_with_bwa {
-    input:
-    stdin
-    
-    output:
-    stdout
-    
-    """
-    module load bwa/0.7.17
-    """
-}
-
-process calculate_statistics {
-    input:
-    stdin
-
-    output:
-    stdout
-
-    """
-    module load fastx_toolkit/0.0.14
-    fastx_quality_stats
-    """
-}
-
-workflow {
-    gunzip_fastqs  | calculate_statistics |  view
+workflow{
+    params.reads = "/home/lniedern/chaco001/input/Niedernhofer_Project_044/21m_S20_L001_R{1,2}_001.fastq.gz"
+    params.ref_index = "/common/bioref/ensembl/main/Homo_sapiens-109/GRCh38.p13/bwa/genome.fai"
+    read_pairs_ch = Channel.fromFilePairs(params.reads)
+    //ref_ch = Channel.fromPath(params.ref)
+    //index_ch = Channel.fromPath(params.ref_index)
+    //read_pairs_ch.view()
+    mapping(read_pairs_ch).view()
 }
