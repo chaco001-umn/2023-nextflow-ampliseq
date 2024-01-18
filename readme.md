@@ -13,16 +13,14 @@ java/openjdk-17.0.2
 
 It also depends on nextflow being available of course. 
 
-Right now it is hard-coded for a specific conda environment which I need to fix. 
-
 It was developed and tested with Nextflow version 23.10, run on the java version above. 
+
+Right now, annovar is included BUT the databases are not (because they are > 20GB). Therefore, there is a download_annovar_dbs.sh script which is best submitted as a small sbatch job. 
 
 ### todo:
 
-1. move dependencies into repo and code their paths relative
-2. move the bed file to a params
-3. add a process which moves the final .multianno files (txt and vcf) to a desired dir and names them similar to the fastq prefix
-4. add a process which finds pairs of fastqs and pipes them into the rest of the pipeline
-5. add a control sh script to load java before running nextflow as a submitted slurm job
-6. somehow get the conda envs as a dependency or find an alternative
-7. turn it into a module?
+1. move the bed file to a params
+2. add a process which moves the final .multianno files (txt and vcf) to a desired dir and names them similar to the fastq prefix
+3. add a process which finds pairs of fastqs and pipes them into the rest of the pipeline
+4. add a control sh script to load java before running nextflow as a submitted slurm job
+5. turn it into a module?

@@ -1,7 +1,11 @@
 //module load java/openjdk-17.0.2
 
-annovar="/home/lniedern/chaco001/annovar/table_annovar.pl"
-db_loc="/home/lniedern/chaco001/annovar/humandb/"
+annovar="${projectDir}/dependencies/annovar/table_annovar.pl"
+db_loc="${projectDir}/dependencies/annovar/humandb/"
+
+vardict="${projectDir}/dependencies/vardict-java-1.8.3-0/bin/vardict_java"
+
+
 params.ref = "/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/bwa/genome"
 
 process mapping {
@@ -49,17 +53,10 @@ process variant_calling {
     output:
         path "testout.txt"
         
-    conda "/home/lniedern/chaco001/Conda_Envs/VarDict"
-    
-    
     script:
         """
-        module load python3/3.8.3_anaconda2020.07_mamba
-        echo "I love you"
-        source "/home/riss/chaco001/projects/collapse_GTF/Conda_Envs/conda_initialize.sh"
-        
-    
-        /home/lniedern/chaco001/Conda_Envs/VarDict/bin/vardict_java --amplicon 24:0.9 \
+
+        ${projectDir}/dependencies/vardict-java-1.8.3-0/bin/vardict_java --amplicon 24:0.9 \
         -f 0.3 \
         -r 10 \
         -b "test2.bam" \
@@ -75,15 +72,9 @@ process convert_vardict_txt_to_vcf {
     output:
         path "vardict.vcf"
         
-    conda "/home/lniedern/chaco001/Conda_Envs/VarDict"
-
-        
     script:
     """
-    module load python3/3.8.3_anaconda2020.07_mamba
-    source "/home/riss/chaco001/projects/collapse_GTF/Conda_Envs/conda_initialize.sh"
-
-    perl /home/lniedern/chaco001/Conda_Envs/VarDict/bin/var2vcf_valid.pl "vardict.txt" > "vardict.vcf"
+    perl ${projectDir}/dependencies/vardict-java-1.8.3-0/bin/var2vcf_valid.pl "vardict.txt" > "vardict.vcf"
 
     """
 }
