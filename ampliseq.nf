@@ -5,9 +5,9 @@ db_loc="${projectDir}/dependencies/annovar/humandb/"
 
 vardict="${projectDir}/dependencies/vardict-java-1.8.3-0/bin/vardict_java"
 
-
+genome="/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/seq/genome.fa"
 params.ref = "/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/bwa/genome"
-
+amplicon_bedfile="/home/lniedern/chaco001/input/amplicon_coords_grc38.bed"
 process mapping {
 
     input:
@@ -60,8 +60,8 @@ process variant_calling {
         -f 0.3 \
         -r 10 \
         -b "test2.bam" \
-        -G /common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/seq/genome.fa \
-        /home/lniedern/chaco001/input/amplicon_coords_grc38.bed > "testout.txt"
+        -G ${genome} \
+        ${amplicon_bedfile} > "testout.txt"
         """
 }
 
@@ -91,19 +91,6 @@ process annotate_with_annovar {
 
     """
 }
-
-process move_final_data {
-    
-    input:
-        path "testout.txt"
-    
-    script:
-    """
-    cp "testout.txt" /home/lniedern/shared/ampliseq_pipeline/out/
-    """
-    
-}
-
 
 
 workflow{
