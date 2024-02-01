@@ -6,8 +6,7 @@
 #SBATCH --mem=64g
 #SBATCH --tmp=32g
 #SBATCH --mail-type=fail  
-#SBATCH --mail-user=chaco001@umn.edu
-#SBATCH -p msismall
+#SBATCH -p agsmall
 
 cd dependencies/annovar
 mkdir -p humandb
