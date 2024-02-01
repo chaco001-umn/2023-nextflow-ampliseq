@@ -1,5 +1,5 @@
 //module load java/openjdk-17.0.2
-
+//note: this requires at least 16g ram, and was tested with 8 cores
 annovar="${projectDir}/dependencies/annovar/table_annovar.pl"
 db_loc="${projectDir}/dependencies/annovar/humandb/"
 
@@ -8,6 +8,8 @@ vardict="${projectDir}/dependencies/vardict-java-1.8.3-0/bin/vardict_java"
 genome="/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/seq/genome.fa"
 params.ref = "/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/bwa/genome"
 amplicon_bedfile="/home/lniedern/chaco001/input/amplicon_coords_grc38.bed"
+output_dir="/home/lniedern/shared/ampliseq_pipeline/out/"
+
 process mapping {
 
     input:
@@ -15,32 +17,29 @@ process mapping {
       //path reference
       
     output:
-      path 'test.bam'
+      path 'mapped.bam'
       
       script:
       """
       module load bwa/0.7.17
-      echo ${params.ref}
-      echo ${reads[0]}
-      echo ${reads[1]}
-      bwa mem -t 2 "${params.ref}" "${reads[0]}" "${reads[1]}" > test.bam
+      bwa mem -t 2 "${params.ref}" "${reads[0]}" "${reads[1]}" > mapped.bam
       """
 }
 
 process sorting_and_indexing {
 
     input:
-        path 'test.bam'
+        path 'input.bam'
         
     output:
-        path 'test2.bam'
+        path 'sorted_indexed.bam'
         
     script:
         """
         module load samtools/1.9
-        samtools view -F 2572 -f 3 -h "test.bam" | \
-        samtools sort -@ 2 -o "test2.bam"
-        samtools index -@ 2 "test2.bam"
+        samtools view -F 2572 -f 3 -h "input.bam" | \
+        samtools sort -@ 2 -o "sorted_indexed.bam"
+        samtools index -@ 2 "sorted_indexed.bam"
         """
 
 }
@@ -48,10 +47,10 @@ process sorting_and_indexing {
 process variant_calling {
     
     input:
-        path 'test2.bam'
+        path 'input.bam'
         
     output:
-        path "testout.txt"
+        path "variants.txt"
         
     script:
         """
@@ -59,9 +58,9 @@ process variant_calling {
         ${projectDir}/dependencies/vardict-java-1.8.3-0/bin/vardict_java --amplicon 24:0.9 \
         -f 0.3 \
         -r 10 \
-        -b "test2.bam" \
+        -b "input.bam" \
         -G ${genome} \
-        ${amplicon_bedfile} > "testout.txt"
+        ${amplicon_bedfile} > "variants.txt"
         """
 }
 
@@ -83,22 +82,18 @@ process annotate_with_annovar {
     input:
         path "input.vcf"
         
-
     script:
-    
     """
-    perl "${annovar}" "input.vcf" "${db_loc}" -buildver hg38 -out "/home/lniedern/shared/ampliseq_pipeline/out/" -protocol refGene,avsnp150,cosmic70,gnomad40_exome,clinvar_20221231 -operation g,f,f,f,f -vcfinput -otherinfo
+    mkdir -p "${output_dir}"
+    perl "${annovar}" "input.vcf" "${db_loc}" -buildver hg38 -out "${output_dir}" -protocol refGene,avsnp150,cosmic70,gnomad40_exome,clinvar_20221231 -operation g,f,f,f,f -vcfinput -otherinfo
 
     """
 }
 
 
 workflow{
-    params.reads = "/home/lniedern/chaco001/input/Niedernhofer_Project_044/21m_S20_L001_R{1,2}_001.fastq.gz"
-    params.ref_index = "/common/bioref/ensembl/main/Homo_sapiens-109/GRCh38.p13/bwa/genome.fai"
-    read_pairs_ch = Channel.fromFilePairs(params.reads)
-    //ref_ch = Channel.fromPath(params.ref)
-    //index_ch = Channel.fromPath(params.ref_index)
-    //read_pairs_ch.view()
+    //params.reads = "/home/lniedern/shared/ampliseq_pipeline/test_input/Niedernhofer_Project_044/21m_S20_L001_R{1,2}_001.fastq.gz"
+    read_pairs_ch = Channel.fromFilePairs('/home/lniedern/shared/ampliseq_pipeline/test_input/*_R{1,2}*.gz')
+    //read_pairs_ch = Channel.fromFilePairs(params.reads)
     mapping(read_pairs_ch) | sorting_and_indexing | variant_calling | convert_vardict_txt_to_vcf | annotate_with_annovar
 }
