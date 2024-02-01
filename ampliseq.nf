@@ -17,29 +17,29 @@ process mapping {
       //path reference
       
     output:
-      path 'mapped.bam'
+      path "${reads[0].baseName}.bam"
       
       script:
       """
       module load bwa/0.7.17
-      bwa mem -t 2 "${params.ref}" "${reads[0]}" "${reads[1]}" > mapped.bam
+      bwa mem -t 2 "${params.ref}" "${reads[0]}" "${reads[1]}" > "${reads[0].baseName}.bam"
       """
 }
 
 process sorting_and_indexing {
 
     input:
-        path 'input.bam'
+        path inputbam
         
     output:
-        path 'sorted_indexed.bam'
+        path "${inputbam.baseName}_sorted.bam"
         
     script:
         """
         module load samtools/1.9
-        samtools view -F 2572 -f 3 -h "input.bam" | \
-        samtools sort -@ 2 -o "sorted_indexed.bam"
-        samtools index -@ 2 "sorted_indexed.bam"
+        samtools view -F 2572 -f 3 -h "${inputbam}" | \
+        samtools sort -@ 2 -o "${inputbam.baseName}_sorted.bam"
+        samtools index -@ 2 "${inputbam.baseName}_sorted.bam"
         """
 
 }
@@ -47,10 +47,10 @@ process sorting_and_indexing {
 process variant_calling {
     
     input:
-        path 'input.bam'
+        path inputbam
         
     output:
-        path "variants.txt"
+        path "${inputbam.baseName}.txt"
         
     script:
         """
@@ -58,34 +58,35 @@ process variant_calling {
         ${projectDir}/dependencies/vardict-java-1.8.3-0/bin/vardict_java --amplicon 24:0.9 \
         -f 0.3 \
         -r 10 \
-        -b "input.bam" \
+        -b "${inputbam}" \
         -G ${genome} \
-        ${amplicon_bedfile} > "variants.txt"
+        ${amplicon_bedfile} > "${inputbam.baseName}.txt"
         """
 }
 
 process convert_vardict_txt_to_vcf {
     input:
-        path "vardict.txt"
+        path inputtxt
     
     output:
-        path "vardict.vcf"
+        path "${inputtxt.baseName.replace('.fastq_sorted', '')}"
         
     script:
     """
-    perl ${projectDir}/dependencies/vardict-java-1.8.3-0/bin/var2vcf_valid.pl "vardict.txt" > "vardict.vcf"
+    perl ${projectDir}/dependencies/vardict-java-1.8.3-0/bin/var2vcf_valid.pl "${inputtxt}" > "${inputtxt.baseName.replace('.fastq_sorted', '')}"
 
     """
 }
 
 process annotate_with_annovar {
     input:
-        path "input.vcf"
+        path this_sample
         
     script:
     """
     mkdir -p "${output_dir}"
-    perl "${annovar}" "input.vcf" "${db_loc}" -buildver hg38 -out "${output_dir}" -protocol refGene,avsnp150,cosmic70,gnomad40_exome,clinvar_20221231 -operation g,f,f,f,f -vcfinput -otherinfo
+    perl "${annovar}" "${this_sample}" "${db_loc}" -buildver hg38 -protocol refGene,avsnp150,cosmic70,gnomad40_exome,clinvar_20221231 -operation g,f,f,f,f -vcfinput -otherinfo
+    cp *multianno* "${output_dir}"
 
     """
 }
