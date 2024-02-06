@@ -1,0 +1,19 @@
+#%Module######################################################################
+proc ModulesHelp { } {
+        global version
+        puts stderr "\tThis module adds the ampliseq_pipeline to your path"
+}
+
+if [ module-info mode load ] {
+    puts stderr "Jeremy Chacón's ampliseq_pipeline has been added to your path"
+    puts stderr "To start an ampliseq annotation job, use the following code: "
+    puts stderr "    ampliseq_pipeline /path/to/fastqs/  /output/path"
+    puts stderr "for example: "
+    puts stderr "    ampliseq_pipeline /home/lniedern/data_release/umgc/data_delivery/2023-q3/230919_M02921_0723_000000000-GH2P6/Niedernhofer_Project_044/ /home/lniedern/shared/results"
+    puts stderr "    That command would find variants in the fastqs in Niedernhofer_Project_44 and put the annotated vcf files into /home/lniedern/shared/results"
+    puts stderr " If you encounter any errors with this pipeline, please email Jeremy @ chaco001@umn.edu or ribhelp@msi.umn.edu"
+    puts stderr " Note: the pipeline expects to be run on the agate cluster, so please run jobs from there. "
+}
+
+set basedir "/home/lniedern/shared/ampliseq_pipeline"
+prepend-path PATH $basedir

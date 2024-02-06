@@ -1,15 +1,4 @@
 #!/bin/bash   
-#SBATCH --time=24:00:00
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=2
-#SBATCH --mem=64g
-#SBATCH --tmp=32g
-#SBATCH --mail-type=fail  
-#SBATCH -p agsmall
-
-
-module load java/openjdk-17.0.2
 
 input_dir=$1
 output_dir=$2
@@ -26,21 +15,22 @@ if [ ! "$output_dir" ]; then
     echo "No output dir was given, defaulting to here: $output_dir"
 fi
 
+# if a relative directory was given, make it an absolute path
+if [[ ! $output_dir == /* ]]; then
+    # toss the preceeding ./ if one was given
+    output_dir="${output_dir#./}"
+    # Prepend the input with the current working directory
+    output_dir="$PWD/$output_dir"
+fi
+
+
 n_files=$( ls "$input_dir" | grep "fastq.gz" | wc -l )
 if [ ! "$n_files" == "0" ]; then 
-    echo "Found ${n_files} fastq.gz files, working on them: "
+    echo "Found ${n_files} fastq.gz files, will submit job to process:"
     ls ${input_dir} | grep fastq.gz 
 else
     echo "no files found in $input_dir, check if the path is correct. quitting early."
     exit 1
 fi
 
-cd /home/lniedern/shared/ampliseq_pipeline
-
-./nextflow run ampliseq.nf --input_dir "$input_dir" --output_dir "$output_dir"
-
-echo "all done! check here for annotated variants: $output_dir"
-
-
-
-    
+sbatch /home/lniedern/shared/ampliseq_pipeline/ampliseq_pipeline.sbatch $input_dir $output_dir

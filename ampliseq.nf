@@ -23,7 +23,7 @@ input_files="${params.input_dir}/*_R{1,2}*.gz"
 
 
 // this file is how vardict operates in amplicon-aware mode
-amplicon_bedfile="/home/lniedern/chaco001/input/amplicon_coords_grc38.bed"
+amplicon_bedfile="${projectDir}/dependencies/amplicon_coords_grc38.bed"
 
 // these might need to change if you use a different genome 
 genome="/common/bioref/ensembl/ensembl_update_03_2023/main/Homo_sapiens-109/GRCh38.p13/seq/genome.fa"
